@@ -1,3 +1,8 @@
+see [RGI-toolkit](https://github.com/cddlab/rgi_toolkit) for more information.
+
+<details>
+<summary>Original README</summary>
+
 # Protein design with Foundry
 
 Foundry provides tooling and infrastructure for using and training all classes of models for protein design, including design (RFD3), inverse folding (ProteinMPNN) and protein folding (RF3).
@@ -207,3 +212,5 @@ If you use this repository code or data in your work, please cite the relavant w
 ```
 ## Acknowledgments
 We thank Rachel Clune and Hope Woods from the RosettaCommons for their collaboration on the codebase, documentation, tutorials and examples. 
+
+</details>
