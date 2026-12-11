@@ -73,3 +73,15 @@ def test_distance_setup_is_independent_of_following_inputs(pipeline):
         np.testing.assert_allclose(distance, target, atol=1e-3)
     first.restraints_config = None
     assert build_rf3_restraints(first, batch) is None
+
+
+def test_ligand_optin_alone_enables_default_conformer_restraints(pipeline):
+    root = Path(__file__).resolve().parents[3]
+    data = json.loads((root / "examples/rgi/conformer.json").read_text())
+    del data["restraints_config"]
+    query = InferenceInput.from_json_dict(data)
+    batch = pipeline(query.to_pipeline_input())
+    restraints = build_rf3_restraints(query, batch)
+    assert restraints is not None and restraints.spec.has_conformer()
+    query.conformer_restraints = {chain: False for chain in query.conformer_restraints}
+    assert build_rf3_restraints(query, batch) is None

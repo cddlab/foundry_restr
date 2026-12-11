@@ -544,9 +544,15 @@ class RF3InferenceEngine(BaseInferenceEngine):
             # Run through Transform pipeline
             pipeline_output = self.pipeline(input_spec.to_pipeline_input())
 
-            if input_spec.restraints_config is not None:
-                from rf3.utils.restraints import build_rf3_restraints
+            from rf3.utils.restraints import (
+                build_rf3_restraints,
+                has_ligand_conformer_optin,
+            )
 
+            # A ligand opt-in alone applies the default conformer restraints.
+            if input_spec.restraints_config is not None or has_ligand_conformer_optin(
+                input_spec, pipeline_output["atom_array"]
+            ):
                 pipeline_output["restraints"] = build_rf3_restraints(
                     input_spec, pipeline_output
                 )

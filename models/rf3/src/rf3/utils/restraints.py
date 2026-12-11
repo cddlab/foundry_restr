@@ -46,17 +46,31 @@ def _ligand_sources(input_spec, ligand_chains):
     return sources
 
 
+def has_ligand_conformer_optin(input_spec, atom_array) -> bool:
+    """True if a ligand chain opts into conformer restraints, which alone enables them."""
+    opted = [chain for chain, flag in input_spec.conformer_restraints.items() if flag]
+    if not opted:
+        return False
+    ligand = np.isin(atom_array.chain_type, ChainType.get_non_polymers())
+    return bool(np.isin(atom_array.chain_id[ligand], opted).any())
+
+
 def build_rf3_restraints(input_spec, pipeline_output):
     """Build one independent RGI instance from the final, CPU-side RF3 features."""
-    if input_spec.restraints_config is None:
+    aa = pipeline_output["atom_array"]
+    ligand_optin = has_ligand_conformer_optin(input_spec, aa)
+    if input_spec.restraints_config is None and not ligand_optin:
         return None
 
     from rgi_toolkit.combined import CombinedRestraints
     from rgi_toolkit.config import resolve_restraints_config
     from rgi_toolkit.rf3.adapter import RF3Adapter
 
-    config = resolve_restraints_config(input_spec.restraints_config)
-    aa = pipeline_output["atom_array"]
+    config = (
+        resolve_restraints_config(input_spec.restraints_config)
+        if input_spec.restraints_config is not None
+        else None
+    )
     feats = pipeline_output["feats"]
     mol_types = np.full(len(aa), None, dtype=object)
     mol_types[np.isin(aa.chain_type, ChainType.get_proteins())] = "protein"
@@ -70,7 +84,7 @@ def build_rf3_restraints(input_spec, pipeline_output):
     mol_types[hybrid & np.isin(aa.res_name, ["A", "C", "G", "U", "I", "N"])] = "rna"
 
     sources = {}
-    if config.get("conformer_restraints_config") is not None:
+    if (config or {}).get("conformer_restraints_config") is not None or ligand_optin:
         sources = _ligand_sources(input_spec, set(aa.chain_id[mol_types == "ligand"]))
 
     adapter = RF3Adapter(
@@ -83,4 +97,4 @@ def build_rf3_restraints(input_spec, pipeline_output):
     )
     restraints = CombinedRestraints()
     restraints.setup(adapter, nbatch=int(pipeline_output["t"].shape[0]), config=config)
-    return restraints
+    return restraints if restraints.is_active() else None
