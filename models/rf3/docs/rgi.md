@@ -58,8 +58,9 @@ uv run --no-project --python .venv/bin/python rf3 fold \
 The shared engine supports distance, angle, dihedral, improper, chiral, plane,
 RMSD, Watson–Crick base-pair, custom and reference-anchored restraints, together
 with ligand and polymer conformer terms. There are no separate restraint CLI flags.
-Omit `restraints_config` or set it to `null` to retain RF3's ordinary sampling path.
-An empty dictionary adds no restraints.
+Omit `restraints_config` or set it to `null` to retain RF3's ordinary sampling path,
+unless a ligand opts into conformer restraints: that opt-in alone enables the default
+conformer restraints. An empty dictionary adds no other restraints.
 
 External JSON/YAML configuration is also supported:
 
